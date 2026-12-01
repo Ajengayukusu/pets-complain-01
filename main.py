@@ -41,6 +41,7 @@ def main():
         f.write(LINE)
         f.flush()
         os.fsync(f.fileno())
+    os.chmod(tmp_path, 0o644)
     os.replace(tmp_path, final_path)
 
 
