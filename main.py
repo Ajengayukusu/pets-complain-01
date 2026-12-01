@@ -5,6 +5,11 @@ Writes a single one-line complaint, in a cat's voice, to
 <MAKEFUN_OUTPUT_DIR>/entry.txt (default /output/entry.txt).
 
 Python standard library only. Deterministic: the same line every run.
+
+The entry is written atomically: the line goes to a temporary file in
+the same output directory, is flushed and fsynced, and is then moved
+into place with os.replace, so a crash can never leave a partial
+entry.txt behind.
 """
 
 import os
@@ -30,8 +35,13 @@ def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     _clear_contents(out_dir)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
+    tmp_path = os.path.join(out_dir, ".entry.txt.tmp")
+    final_path = os.path.join(out_dir, "entry.txt")
+    with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(LINE)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, final_path)
 
 
 if __name__ == "__main__":
